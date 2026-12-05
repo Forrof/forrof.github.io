@@ -1,82 +1,44 @@
 export const IRIS_ROWS = 25;
 export const KNOT_ROWS = 24;
-type Point = [number, number];
 
+// Eight tapering, undulating rays around a still, engraved face.
 export function irisFrame(phase = 0): string[] {
-  const cells = Array.from({ length: IRIS_ROWS }, () => Array<string>(57).fill(' '));
-  const turn = phase * 0.065;
-  const cosine = Math.cos(turn), sine = Math.sin(turn);
-  function plot(x: number, y: number, character: string) {
-    const col = Math.round(28 + (x * cosine - y * sine) * 24);
-    const row = Math.round(12 + (x * sine + y * cosine) * 10.5);
-    if (row >= 0 && row < IRIS_ROWS && col >= 0 && col < 57) cells[row][col] = character;
-  }
-  function line(start: Point, end: Point, character: string) {
-    for (let step = 0; step <= 80; step++) {
-      const progress = step / 80;
-      plot(start[0] + (end[0] - start[0]) * progress, start[1] + (end[1] - start[1]) * progress, character);
-    }
-  }
-  for (let step = 0; step < 480; step++) {
-    const angle = step / 480 * Math.PI * 2;
-    if (step % 16 < 9) plot(1.05 * Math.cos(angle), 1.05 * Math.sin(angle), '·');
-    const radius = 0.64 + 0.28 * Math.cos(8 * angle);
-    plot(radius * Math.cos(angle), radius * Math.sin(angle), '+');
-    plot(0.29 * Math.cos(angle), 0.29 * Math.sin(angle), '▓');
-  }
-  for (let ray = 0; ray < 8; ray++) {
-    const angle = ray * Math.PI / 4;
-    const point = (radius: number, offset = 0): Point => [radius * Math.cos(angle + offset), radius * Math.sin(angle + offset)];
-    line(point(0.33, -0.14), point(0.98), '░');
-    line(point(0.98), point(0.33, 0.14), '▒');
-    line(point(0.33, 0.14), point(0.62, 0.32), ':');
-    line(point(0.62, 0.32), point(0.33, -0.14), ':');
-  }
-  for (let step = 0; step < 100; step++) {
-    const angle = step / 100 * Math.PI * 2;
-    plot(0.13 * Math.cos(angle), 0.13 * Math.sin(angle), '█');
-  }
-  plot(0, 0, '◆');
-  return cells.map((row) => row.join(''));
+  const cells = Array.from({ length: IRIS_ROWS }, (_, y) => Array.from({ length: 57 }, (_, x) => {
+    const u = (x - 28) / 27, v = (y - 12) / 12;
+    const r = Math.hypot(u, v), a = Math.atan2(v, u);
+    if (r < .42) return ' ';
+    if (r < .49) return '@';
+    const angle = a + .055 * Math.sin(r * 17 + .4 * Math.sin(phase));
+    const along = Math.cos(8 * angle);
+    if (r > .51 + .49 * Math.pow((1 + along) / 2, 2.8)) return ' ';
+    return along > .86 ? '#' : along > .4 ? '+' : ':';
+  }) as string[]);
+  const face = [' ___   __ ', ' /o-   o\\ ', '     /    ', '    /_    ', '    --    ', '   `--    '];
+  face.forEach((s, i) => [...s].forEach((ch, j) => { cells[9 + i][23 + j] = ch; }));
+  return cells.map(row => row.join(''));
 }
 
-const path: [number, number, number][] = [];
-for (let t = 0; t < Math.PI * 2; t += 0.009) {
-  const radius = 2 + 0.7 * Math.cos(3 * t);
-  path.push([radius * Math.cos(2 * t), radius * Math.sin(2 * t), 0.7 * Math.sin(3 * t)]);
-}
-const tube = Array.from({ length: 8 }, (_, index) => [0.12 * Math.cos(index * Math.PI / 4), 0.12 * Math.sin(index * Math.PI / 4)]);
-const shades = [' ', '·', ':', '+', '*', '#', '▓', '█'];
-
+// The hilt and buried blade stay still; only sparks and tongues of flame move.
 export function knotFrame(phase = 0, pointer = { x: 0, y: 0 }): string[] {
-  const depth = new Float32Array(56 * KNOT_ROWS).fill(-Infinity);
-  const ink = new Uint8Array(56 * KNOT_ROWS);
-  const yaw = phase * 0.18 + pointer.x * 0.13;
-  const pitch = 0.75 + Math.sin(phase * 0.13) * 0.15 + pointer.y * 0.1;
-  const roll = -0.35 + Math.sin(phase * 0.11) * 0.08;
-  const cy = Math.cos(yaw), sy = Math.sin(yaw);
-  const cp = Math.cos(pitch), sp = Math.sin(pitch);
-  const cr = Math.cos(roll), sr = Math.sin(roll);
-  for (const point of path) {
-    const a = point[0] * cy + point[2] * sy;
-    const b = -point[0] * sy + point[2] * cy;
-    const y = point[1] * cp - b * sp;
-    const z = point[1] * sp + b * cp;
-    const x = a * cr - y * sr;
-    const v = a * sr + y * cr;
-    for (const offset of tube) {
-      const col = Math.round(27.5 + (x + offset[0]) * 9);
-      const row = Math.round(11.5 + (v + offset[1]) * 3.6);
-      if (col < 0 || col >= 56 || row < 0 || row >= KNOT_ROWS) continue;
-      const index = row * 56 + col;
-      if (z > depth[index]) {
-        depth[index] = z;
-        ink[index] = Math.max(1, Math.min(7, Math.floor((z + 3) / 6 * 7) + 1));
-      }
+  const cells = Array.from({ length: KNOT_ROWS }, () => Array<string>(56).fill(' '));
+  const stamp = (y: number, x: number, s: string) => [...s].forEach((c, i) => { if (c !== ' ' && x+i >= 0 && x+i < 56) cells[y][x+i] = c; });
+  for (let y = 6; y < 22; y++) {
+    const t = (y - 5) / 17;
+    for (let x = 5; x < 51; x++) {
+      const dx = x - 28 - (1-t) * pointer.x * 2;
+      const curl = Math.sin(dx * .86 + y * .49 - phase * .7 + pointer.y) + .55 * Math.cos(dx * .29 - y * .7 + phase * .52);
+      if (Math.abs(dx) < 1 + t * t * 20 && curl > .7 - t) cells[y][x] = t > .77 && curl > .85 ? '@' : curl > 1 ? 'S' : curl > .5 ? ')' : ':';
     }
   }
-  return Array.from({ length: KNOT_ROWS }, (_, row) =>
-    Array.from({ length: 56 }, (_, col) => shades[ink[row * 56 + col]]).join(''));
+  for (let y = 1; y < 20; y++) {
+    const x = 23 + Math.floor(y / 5);
+    stamp(y, x, y === 1 ? '(*)' : y < 5 ? '[#]' : y === 5 ? '|=|' : '|/');
+  }
+  stamp(5, 18, '\\=====|=|=====/');
+  stamp(21, 12, '._-=##====x####x====##=-_.');
+  stamp(22, 8, '._:--===xxx==::===xxx===--:_.');
+  stamp(23, 6, ' .   :..      .:    .:.     ..');
+  return cells.map(row => row.join(''));
 }
 
 export function railFrame(phase = 0, offset = 0, woven = true): string {
@@ -86,7 +48,7 @@ export function railFrame(phase = 0, offset = 0, woven = true): string {
     const first = Math.round(7 + Math.sin(wave) * 5.5);
     const second = Math.round(7 + Math.sin(wave + Math.PI) * 5.5);
     if (row % 3 === 0) {
-      for (let col = Math.min(first, second) + 1; col < Math.max(first, second); col++) cells[col] = woven ? '·' : '─';
+      for (let col = Math.min(first, second); col <= Math.max(first, second); col++) cells[col] = woven ? '·' : '─';
     }
     if (row % 7 === 0) { cells[0] = '┊'; cells[14] = '┊'; }
     cells[first] = Math.cos(wave) > 0 ? '▓' : '░';

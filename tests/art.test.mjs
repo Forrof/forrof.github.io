@@ -10,7 +10,8 @@ test('artwork keeps a stable character grid at every sampled orientation', () =>
       assert.ok(lines.join('').trim().length > 100);
       assert.doesNotMatch(lines.join(''), /[01\u4e00-\u9fff]/);
     }
-    assert.equal(irisFrame(phase)[12][28], '◆');
+    assert.match(irisFrame(phase)[10], /\/o-   o\\/);
+    assert.match(knotFrame(phase)[5], /=====\|=\|=====/);
   }
 });
 

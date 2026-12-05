@@ -69,14 +69,15 @@ export function GET() {
   }
   for (let n = 0; n < 17; n++) {
     const x = fireX + Math.round(n * .42 + Math.sin(n * .56) * 1.8);
-    place(x, fireY - 5 - n, pick('~:.'), n < 9 ? 9 : 2);
-    if (n % 3 !== 0) place(x + 1, fireY - 5 - n, '.', 2);
+    place(x, fireY - 5 - n, pick('~:.'), 9);
+    if (n % 3 !== 0) place(x + 1, fireY - 5 - n, '.', 9);
   }
   for (const [dy, row] of ['   )', '  ( )', '  )(|', ' (vV))', '(vMWVv)', '==xxx=='].entries())
-    [...row].forEach((ch, dx) => { if (ch !== ' ') place(fireX - 3 + dx, fireY - 4 + dy, ch, dy === 5 ? 6 : /[MWV]/.test(ch) ? 8 : 7); });
-  const palette = ['#354c48', '#466256', '#648572', '#85a38a', '#b0c9a0', '#e1e9fa', '#976443', '#ed9656', '#ffe8ac', '#a8adb8', '#393e50', '#334d69', '#789cb4', '#56463e', '#917962'];
+    [...row].forEach((ch, dx) => { if (ch !== ' ') place(fireX - 3 + dx, fireY - 4 + dy, ch, dy === 5 ? 6 : /[MWV]/.test(ch) ? 16 : 15); });
+  const palette = ['#354c48', '#466256', '#648572', '#85a38a', '#b0c9a0', '#e1e9fa', '#976443', '#ed9656', '#ffe8ac', '#a8adb8', '#393e50', '#334d69', '#789cb4', '#56463e', '#917962', '#ed9656', '#ffe8ac'];
   // Four fine marks per terrain cell: bark, grass and ripples have different
   // grain. Keep delicate sky points, smoke and the outline of the fire sparse.
+  const stillFire: string[] = [], mist: string[] = [], reflections: string[][] = [[], []];
   const lines = Array.from({ length: rows * 2 }, (_, sy) => {
     const y = Math.floor(sy / 2);
     const row = grid[y].flatMap((g, x) => {
@@ -89,11 +90,79 @@ export function GET() {
     let runs = '', start = 0;
     for (let x = 1; x <= row.length; x++) if (x === row.length || tint[y][x >> 1] !== tint[y][start >> 1]) {
       const text = row.slice(start, x).join('');
-      if (text.trim()) runs += `<tspan x="${start * 6}" fill="${palette[tint[y][start >> 1]]}">${text}</tspan>`;
+      if (text.trim()) {
+        const ink = tint[y][start >> 1];
+        const span = `<tspan x="${start * 6}" fill="${palette[ink]}">${text}</tspan>`;
+        if (ink === 9 || ((ink === 12 || ink === 5) && y >= farBank(start >> 1) && y < nearBank(start >> 1))) {
+          (ink === 9 ? mist : reflections[(y >> 1) % 2]).push(`<text y="${sy * 10 + 9}">${span}</text>`);
+        } else if (ink === 15 || ink === 16) stillFire.push(`<text y="${sy * 10 + 9}">${span}</text>`);
+        else runs += span;
+      }
       start = x;
     }
     return `<text y="${sy * 10 + 9}">${runs}</text>`;
   });
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${cols * 12} ${rows * 20}" font-family="monospace" font-size="10" xml:space="preserve">${lines.join('')}</svg>`;
+  // Each mark lives once per cycle and resets only after it has disappeared.
+  const timing = (duration: number) => `--life:${duration.toFixed(2)}s;--delay:-${(rand() * duration).toFixed(2)}s`;
+  const wisps = Array.from({ length: 28 }, () => {
+    const drift = Math.round(54 + rand() * 62), rise = Math.round(195 + rand() * 120);
+    return `<text class="wisp" x="${fireX * 12 + Math.round(rand()*18)}" y="${(fireY-4)*20}" fill="#c3c4c7" style="${timing(4 + rand()*3)};--bend:${Math.round(rand()*29-12)}px;--dx:${drift}px;--dy:-${rise}px">${pick('~:.,')}${pick(' .:')}</text>`;
+  });
+  const waves: string[] = [];
+  for (let i = 0; i < 260; i++) {
+    const x = Math.floor(rand() * (cols-6)), y = farBank(x) + 1 + Math.floor(rand() * (nearBank(x)-farBank(x)-3));
+    // Leave gaps where foreground branches or the shoreline cut across the water.
+    if (![0,1,2,3,4,5].every(n => [5,11,12].includes(tint[y][x+n]) && y < nearBank(x+n)-1)) continue;
+    waves.push(`<text class="wave" x="${x*12}" y="${y*20+9}" fill="${Math.abs(x-144)<8 ? '#dce6ee' : '#93aec0'}" style="${timing(2.4+rand()*2.5)};--dx:${Math.round(16+rand()*20)}px">${pick('~_-')}${pick('~.-')}${pick(' .-')}</text>`);
+  }
+  // Redraw the entire silhouette, not particles over a fixed flame. Three
+  // tongues share a fuel bed; their narrowing tips shear and merge as heat rises.
+  const flames = Array.from({ length: 24 }, (_, frame) => {
+    const t = frame * Math.PI / 12;
+    const glyphs: string[] = [];
+    for (let h = 0; h < 13; h++) for (let x = -7; x <= 7; x++) {
+      let heat = 0, slope = 0;
+      for (let k = -1; k <= 1; k++) {
+        const height = 10.4 - 2.6*Math.abs(k) + 1.8*Math.sin(t*2 + k*2) + 1.2*Math.sin(t*3 + k);
+        const u = h / height;
+        if (u >= 1) continue;
+        const bend = u*(1.9*Math.sin(t*2 - u*4 + k) + 1.3*Math.sin(t - u*2));
+        const radius = (2.9 - .35*Math.abs(k)) * (1-u)**.64;
+        const intensity = 1 - Math.abs(x - k*3 - bend)/radius;
+        if (intensity > heat) { heat = intensity; slope = bend; }
+      }
+      if (heat <= 0) continue;
+      const hot = heat * (1-h/15);
+      glyphs.push(`<text x="${fireX*12+x*6}" y="${(fireY+1)*20-h*10}" fill="${hot>.58?'#fff0ad':hot>.25?'#ffb250':'#e87540'}">${hot>.58?'W':hot>.25?'v':slope>0?'/':'\\'}</text>`);
+    }
+    return `<g class="flame" style="animation-delay:-${((24-frame)%24 * .1).toFixed(1)}s">${glyphs.join('')}</g>`;
+  });
+  // Independent periods leave quiet stretches between crossings; silhouettes
+  // pass behind the landscape instead of flying over foreground pines.
+  const sky = Array.from({ length: 44 }, () => {
+    const x = Math.floor(rand()*cols), y = Math.floor(rand()*15);
+    if (grid[y][x] !== ' ' || Math.hypot((x-144)/6,(y-7)/4)<1) return '';
+    return `<text class="star" x="${x*12}" y="${y*20+7}" fill="#c2d5ea" style="${timing(3.5+rand()*5)}">${pick('..+*')}</text>`;
+  });
+  const flocks = [31, 47, 71].map((period, i) => {
+    const height = Math.round(65+i*58+rand()*35), reverse = i===1;
+    const birds = Array.from({length: [2,1,4][i]}, (_, j) => {
+      const x = j*(reverse?34:-34), y = Math.round(10*Math.sin(j*2.2));
+      return `<g transform="translate(${x} ${y})"><text class="wings" style="${timing(.48+rand()*.28)}" font-size="17" fill="#aebbc4">\\_v_/</text></g>`;
+    });
+    const start = reverse ? cols*12+150 : -150, end = cols*12-start;
+    return `<g transform="translate(0 ${height})"><g class="flock" style="--start:${start}px;--end:${end}px;--life:${period}s;--delay:-${[2,26,52][i]}s">${birds.join('')}</g></g>`;
+  });
+  const style = `.flow{display:none}
+    @media(prefers-reduced-motion:no-preference){#motion:target .flow{display:inline}#motion:target .mist,#motion:target .still-fire{display:none}#motion:target .ripples{opacity:.68}
+      .wisp,.wave{opacity:0;transform-box:fill-box;transform-origin:center;animation:rise var(--life) linear var(--delay) infinite}.wave{animation-name:crest}.flame{animation:burn 2.4s steps(1,end) infinite}}
+    @media(prefers-reduced-motion:no-preference){.star{animation:twinkle var(--life) ease-in-out var(--delay) infinite}.flock{animation:cross var(--life) linear var(--delay) infinite}.wings{transform-box:fill-box;transform-origin:center 75%;animation:beat var(--life) ease-in-out var(--delay) infinite}}
+    @keyframes twinkle{0%,100%{opacity:.18}48%{opacity:.9}72%{opacity:.46}}
+    @keyframes cross{0%{transform:translate(var(--start),0)}12%{transform:translate(50%, -13px)}24%,100%{transform:translate(var(--end),8px)}}
+    @keyframes beat{0%,100%{transform:scaleY(1)}45%{transform:scaleY(-.65)}75%{transform:scaleY(.25)}}
+    @keyframes burn{0%{visibility:visible}4.16667%,100%{visibility:hidden}}
+    @keyframes rise{0%{opacity:0}15%{opacity:.92}43%{transform:translate(var(--bend),calc(var(--dy)*.4)) scale(1.25);opacity:.78}100%{transform:translate(var(--dx),var(--dy)) scale(2.5);opacity:0}}
+    @keyframes crest{0%{opacity:0;transform:scaleX(.25)}38%{opacity:.95}100%{opacity:0;transform:translate(var(--dx),5px) scaleX(1.65)}}`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${cols * 12} ${rows * 20}" font-family="monospace" font-size="10" xml:space="preserve"><style>${style}</style><g id="motion"><g class="flow">${sky.join('')}${flocks.join('')}</g>${lines.join('')}<g class="ripples">${reflections.flat().join('')}</g><g class="mist">${mist.join('')}</g><g class="still-fire">${stillFire.join('')}</g><g class="flow">${waves.join('')}${flames.join('')}${wisps.join('')}</g></g></svg>`;
   return new Response(svg, { headers: { 'Content-Type': 'image/svg+xml' } });
 }

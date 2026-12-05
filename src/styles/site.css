@@ -47,12 +47,15 @@ a:focus-visible, button:focus-visible { outline: 2px solid #9eb9f2; outline-offs
       body:has(.site[data-reading="false"])::before {
         content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
         background: linear-gradient(90deg, transparent, #111315a8 28%, #111315bc 56%, #11131544 79%, transparent),
-          #111315 url('/art/night-forest.svg') center / cover no-repeat;
+          #111315 var(--forest-image, url('/art/night-forest.svg')) center / cover no-repeat;
       }
       .site[data-reading="false"] { background: transparent; }
       .site[data-reading="false"] main, .site[data-reading="false"] .ff-radio {
         background: #111315d6; padding-inline: clamp(.75rem, 2vw, 1.5rem);
       }
+    }
+    @media screen and (prefers-reduced-motion: no-preference) {
+      body:has(.site[data-motion="on"]) { --forest-image: url('/art/night-forest.svg#motion'); }
     }
     @media screen and (max-width: 40rem) {
       body:has(.site[data-reading="false"])::before { background-position: center, 82% center; }
@@ -97,6 +100,11 @@ a:focus-visible, button:focus-visible { outline: 2px solid #9eb9f2; outline-offs
     .site[data-reading="true"] .ff-masthead { display: none; }
     .site[data-reading="true"] .ff-margin { opacity: 0.6; }
     .site .ff-orbit-mark { display: inline-block; animation: ff-orbit 24s linear infinite; color: var(--ff-art-bright); font-size: 16px; }
+    .site [data-iris] span { color: #da765b; }
+    .site [data-iris] .ff-art-front { color: #f0c967; }
+    .site [data-knot] span { color: #df814f; }
+    .site [data-knot] .ff-art-back { color: #c4b8aa; }
+    .site [data-knot] .ff-art-front { color: #f5ac60; }
     .site .ff-motion-toggle { border: 0; padding: 4px 0; background: none; color: var(--ff-muted); font: 400 0.75rem/1.6 var(--ff-mono); }
     .site .ff-motion-toggle:hover { color: var(--ff-accent); }
     .site .ff-motion-toggle:disabled { cursor: default; }
