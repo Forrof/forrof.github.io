@@ -84,4 +84,4 @@ The custom controls provide play/pause, seeking, volume, and a track list opened
 npm run validate
 ```
 
-This checks content types, builds all pages, and tests internal links, heading anchors, image integrity, article migration, artwork, and publication metadata. Use `npm run dev` to review your writing locally. Follow the one-time Pages setup in the README before the first deployment. Afterwards, edit locally or through GitHub’s editor and push/commit to `main`; the workflow validates before publishing.
+This checks content types, builds all pages, and tests internal links, heading anchors, image integrity, article migration, artwork, and publication metadata. Use `npm run dev` to review your writing locally. Follow the one-time Pages setup in the README before the first deployment. Afterwards, edit locally or through GitHub’s editor on a topic branch and open a pull request to `main`; merge once the required build check passes.
