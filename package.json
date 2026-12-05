@@ -12,8 +12,8 @@
     "@fontsource-variable/literata": "5.3.0",
     "@fontsource/ibm-plex-mono": "5.3.0",
     "@fontsource/ibm-plex-sans": "5.3.0",
-    "astro": "7.3.2",
-    "katex": "0.16.47",
+    "astro": "7.4.14",
+    "katex": "0.19.1",
     "rehype-autolink-headings": "7.1.0",
     "rehype-katex": "7.0.1",
     "remark-math": "6.0.0"
@@ -31,5 +31,8 @@
     "preview": "astro preview --host 127.0.0.1",
     "test": "node --test tests/*.test.mjs",
     "validate": "npm run check && npm run build && npm test"
+  },
+  "overrides": {
+    "katex": "$katex"
   }
 }
