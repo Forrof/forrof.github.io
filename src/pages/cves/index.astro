@@ -3,6 +3,7 @@ import SiteLayout from '../../layouts/SiteLayout.astro';
 import EntryRow from '../../components/EntryRow.astro';
 import { publishedCves } from '../../lib/content';
 import { assignedCve, advisoryStatus } from '../../lib/advisories';
+import lamp from '../../assets/colorfigures/desk-lamp.html?raw';
 const disclosures = await publishedCves();
 const groups = [
   { id: 'assigned-cves', title: 'CVEs', type: 'cve', description: 'Public disclosures with an assigned CVE identifier.', records: disclosures.filter(({ data }) => assignedCve(data)) },
@@ -22,4 +23,12 @@ const number = (value: number) => String(value).padStart(2, '0');
     </header>
     {group.records.length ? group.records.map(({ data }, index) => <EntryRow {...data} cve={assignedCve(data)} status={advisoryStatus(data)} href={`/cves/${data.identifier.toLowerCase()}/`} type={group.type} headingLevel="h3" index={group.records.length - index} />) : <p class="ff-empty">{group.type === 'cve' ? 'No assigned CVEs yet.' : 'No advisories awaiting a CVE.'}</p>}
   </section>)}
+  <aside class="ff-disclosure-heading" aria-label="Research desk illustration">
+    <h2>On the research desk</h2>
+    <details>
+      <summary>Explore the interactive desk lamp</summary>
+      <iframe srcdoc={lamp} sandbox="allow-scripts" title="Interactive Colorfigures desk lamp" loading="lazy" style="width:100%;height:min(75vh,48rem);border:0"></iframe>
+      <p>Desk lamp by <a href="https://april-zhu.com/colorfigures">Colorfigures</a> · <a href="/colorfigures/LICENSE.txt">License</a></p>
+    </details>
+  </aside>
 </SiteLayout>
