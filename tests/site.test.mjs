@@ -353,11 +353,12 @@ test('CVEs and unassigned advisories have separate accessible sections without d
     ['advisories', 6, '[advisory]'],
   ];
   const links = [];
+  assert.equal(archive.querySelector('nav[aria-label="Disclosure categories"]'), null);
+  assert.equal(archive.querySelector('section[aria-labelledby="assigned-cves"] header p'), null);
   for (const [id, count, type] of groups) {
     const section = archive.querySelector(`section[aria-labelledby="${id}"]`);
     assert.ok(section);
     assert.equal(section.querySelector(`#${id}`).tagName, 'H2');
-    assert.ok(archive.querySelector(`nav[aria-label="Disclosure categories"] a[href="#${id}"]`));
     assert.equal(section.querySelectorAll('.ff-entry').length, count);
     assert.ok(section.querySelector('h2').textContent.includes(`[${String(count).padStart(2, '0')}]`));
     for (const row of section.querySelectorAll('.ff-entry')) {
