@@ -1,7 +1,6 @@
 ---
 import '../styles/site.css';
 import { ClientRouter } from 'astro:transitions';
-import MarginArt from '../components/MarginArt.astro';
 import MastheadArt from '../components/MastheadArt.astro';
 import RadioStrip from '../components/RadioStrip.astro';
 interface Props {
@@ -37,8 +36,6 @@ const navigation = [{ label: 'cves', href: '/' }, { label: 'entries', href: '/en
   <body>
     <div class="site" id="forrof-site" data-reading={String(reading)} data-motion="off">
       <a class="ff-skip" href="#main">Skip to content</a>
-      <div class="ff-composition">
-        <MarginArt side="left" />
         <div class="ff-wrap">
           <header class="ff-header">
             <a class="ff-wordmark" href="/" aria-label="forrof, home">forrof<span aria-hidden="true">_</span></a>
@@ -55,8 +52,6 @@ const navigation = [{ label: 'cves', href: '/' }, { label: 'entries', href: '/en
             <button class="ff-motion-toggle" data-motion-toggle type="button" aria-pressed="false" hidden>motion: off</button>
           </footer>
         </div>
-        <MarginArt side="right" />
-      </div>
     </div>
     <script>
       import { initSite } from '../scripts/site';

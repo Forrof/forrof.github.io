@@ -40,6 +40,23 @@ a:focus-visible, button:focus-visible { outline: 2px solid #9eb9f2; outline-offs
       text-align: left;
       container-type: inline-size;
     }
+    /* Outside the size container so the scene stays pinned to the viewport,
+       including on mobile browsers that scroll fixed background attachments. */
+    @media screen {
+      body:has(.site[data-reading="false"]) { isolation: isolate; }
+      body:has(.site[data-reading="false"])::before {
+        content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+        background: linear-gradient(90deg, transparent, #111315a8 28%, #111315bc 56%, #11131544 79%, transparent),
+          #111315 url('/art/night-forest.svg') center / cover no-repeat;
+      }
+      .site[data-reading="false"] { background: transparent; }
+      .site[data-reading="false"] main, .site[data-reading="false"] .ff-radio {
+        background: #111315d6; padding-inline: clamp(.75rem, 2vw, 1.5rem);
+      }
+    }
+    @media screen and (max-width: 40rem) {
+      body:has(.site[data-reading="false"])::before { background-position: center, 82% center; }
+    }
     .site * { box-sizing: border-box; }
     .site [hidden] { display: none !important; }
     .site a { color: inherit; text-decoration: none; }
