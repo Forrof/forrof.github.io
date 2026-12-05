@@ -10,6 +10,13 @@ const root = new URL('../', import.meta.url);
 const files = readdirSync(dist, { recursive: true }).filter((name) => name.endsWith('.html'));
 const documents = new Map(files.map((file) => [file, parseHTML(readFileSync(new URL(file, dist), 'utf8')).document]));
 const homepage = documents.get('index.html');
+const entriesPage = documents.get('entries/index.html');
+
+test('homepage renders the disclosure archive and links to entries', () => {
+  assert.equal(homepage.querySelector('main').innerHTML, documents.get('cves/index.html').querySelector('main').innerHTML);
+  assert.ok(homepage.querySelector('nav a[href="/"][aria-current="page"]'));
+  assert.ok(homepage.querySelector('nav a[href="/entries/"]'));
+});
 
 test('all public routes render complete HTML without relying on JavaScript', () => {
   for (const file of ['index.html', 'cves/index.html', 'projects/index.html', 'entries/free-boost/index.html', 'entries/geometrydash/index.html', '404.html']) assert.ok(documents.has(file), file);
@@ -70,17 +77,17 @@ test('projects reflect the selected public originals and expose only verified li
 });
 
 test('the entries page lists the new article while keeping removed posts and CVEs out', () => {
-  const links = [...homepage.querySelectorAll('.ff-entry h2 a')];
+  const links = [...entriesPage.querySelectorAll('.ff-entry h2 a')];
   assert.deepEqual(links.map((link) => link.getAttribute('href')), ['/entries/is-freezing-ram-a-thing/']);
   assert.equal(links[0].textContent, 'Is freezing RAM a thing?????');
-  assert.equal(homepage.querySelector('main .ff-empty'), null);
+  assert.equal(entriesPage.querySelector('main .ff-empty'), null);
   for (const id of ['free-boost', 'geometrydash']) {
-    assert.equal(homepage.querySelector(`a[href="/entries/${id}/"]`), null);
+    assert.equal(entriesPage.querySelector(`a[href="/entries/${id}/"]`), null);
     assert.ok(documents.get(`entries/${id}/index.html`).querySelector('.ff-prose'));
   }
-  assert.equal(homepage.querySelector('main a[href^="/cves/"], main .ff-status'), null);
-  assert.ok(homepage.querySelector('nav a[href="/cves/"]'));
-  assert.ok(homepage.querySelector('.ff-disclosure-counter'));
+  assert.equal(entriesPage.querySelector('main a[href^="/cves/"], main .ff-status'), null);
+  assert.ok(entriesPage.querySelector('nav a[href="/"]'));
+  assert.ok(entriesPage.querySelector('.ff-disclosure-counter'));
 });
 
 test('the freezing-RAM entry preserves the updated writing and renders its images, math, and references', () => {
@@ -289,7 +296,7 @@ test('the original eight public advisories retain their credited details and vis
     const row = documents.get('cves/index.html').querySelector(`a[href="${route}"]`)?.closest('.ff-entry');
     assert.equal(row?.querySelector('h3')?.textContent, title, `CVE archive: title for ${identifier}`);
     assert.equal(row?.querySelector('.ff-status')?.textContent, `Status: ${status}`, `CVE archive: ${identifier}`);
-    assert.equal(homepage.querySelector(`a[href="${route}"]`), null, `Entries exclude ${identifier}`);
+    assert.equal(entriesPage.querySelector(`a[href="${route}"]`), null, `Entries exclude ${identifier}`);
     assert.ok(sitemap.includes(`https://forrof.github.io${route}`), identifier);
   }
   assert.ok(documents.get('cves/ghsa-2q29-798w-6qcp/index.html').querySelector('#version-note'));
@@ -398,7 +405,7 @@ test('the newly published Argo CD advisory has verified credit, versions, and pe
   const section = archive.querySelector('section[aria-labelledby="advisories"]');
   assert.equal(section.querySelector('h3 a').getAttribute('href'), route);
   assert.equal(archive.querySelectorAll(`h3 a[href="${route}"]`).length, 1);
-  assert.equal(homepage.querySelector(`main a[href="${route}"]`), null);
+  assert.equal(entriesPage.querySelector(`main a[href="${route}"]`), null);
   assert.ok(readFileSync(new URL('sitemap-0.xml', dist), 'utf8').includes(`https://forrof.github.io${route}`));
   assert.equal(documents.has('cves/ghsa-j329-jw7j-rxjm/index.html'), false, 'Do not list an advisory without verified public forrof credit');
 });
@@ -426,7 +433,7 @@ test('new Mautic and Yamcs records match their public reporter credits and assig
     assert.equal(detail.querySelector('.ff-facts a[href^="https://nvd.nist.gov/"]')?.textContent ?? null, cve ? `${cve} ↗` : null);
     for (const heading of ['description', 'summary', 'impact']) assert.ok(detail.getElementById(heading));
     assert.equal(detail.querySelector('#poc, .ff-prose script'), null);
-    assert.equal(homepage.querySelector(`main a[href="${route}"]`), null);
+    assert.equal(entriesPage.querySelector(`main a[href="${route}"]`), null);
     assert.ok(sitemap.includes(`https://forrof.github.io${route}`));
   }
   const yamcs = documents.get('cves/ghsa-wqq5-5w4p-m569/index.html');

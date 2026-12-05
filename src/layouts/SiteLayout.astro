@@ -13,8 +13,8 @@ interface Props {
 }
 const { title, description = 'Technical entries, writeups, public disclosures, and projects by forrof.', section = 'entries', reading = false, noindex = false } = Astro.props;
 const pageTitle = title ? `${title} — forrof` : 'forrof';
-const canonical = new URL(Astro.url.pathname === '/404/' ? '/404.html' : Astro.url.pathname, Astro.site);
-const navigation = [{ label: 'entries', href: '/' }, { label: 'cves', href: '/cves/' }, { label: 'projects', href: '/projects/' }];
+const canonical = new URL(Astro.url.pathname === '/404/' ? '/404.html' : Astro.url.pathname === '/cves/' ? '/' : Astro.url.pathname, Astro.site);
+const navigation = [{ label: 'cves', href: '/' }, { label: 'entries', href: '/entries/' }, { label: 'projects', href: '/projects/' }];
 ---
 <!doctype html>
 <html lang="en" transition:animate="none">
@@ -41,7 +41,7 @@ const navigation = [{ label: 'entries', href: '/' }, { label: 'cves', href: '/cv
         <MarginArt side="left" />
         <div class="ff-wrap">
           <header class="ff-header">
-            <a class="ff-wordmark" href="/" aria-label="forrof, entries">forrof<span aria-hidden="true">_</span></a>
+            <a class="ff-wordmark" href="/" aria-label="forrof, home">forrof<span aria-hidden="true">_</span></a>
             <nav class="ff-nav" aria-label="Main navigation">
               {navigation.map((item) => <a href={item.href} aria-current={section === item.label ? 'page' : undefined}>{item.label}</a>)}
               <a href="https://github.com/Forrof" target="_blank" rel="noopener noreferrer">github ↗</a>

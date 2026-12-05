@@ -12,7 +12,7 @@ const { Content } = await render(entry);
 const { title, summary, published, updated, type, tags, platform, difficulty, category } = entry.data;
 ---
 <SiteLayout title={title} description={summary} reading>
-  <a class="ff-back" href="/">← all entries</a>
+  <a class="ff-back" href="/entries/">← all entries</a>
   <article class="ff-article">
     <h1>{title}</h1>
     <div class="ff-byline ff-meta">
@@ -22,7 +22,7 @@ const { title, summary, published, updated, type, tags, platform, difficulty, ca
     {platform && <div class="ff-tags ff-article-tags"><span>{platform}</span>{category && <span>{category}</span>}{difficulty && <span>{difficulty}</span>}</div>}
     <div class="ff-prose"><Content /></div>
     <nav class="ff-article-tail" aria-label="Adjacent entries">
-      {older ? <a href={`/entries/${older.id}/`}>← {older.data.title}</a> : <a href="/">← all entries</a>}
+      {older ? <a href={`/entries/${older.id}/`}>← {older.data.title}</a> : <a href="/entries/">← all entries</a>}
       {newer ? <a href={`/entries/${newer.id}/`}>{newer.data.title} →</a> : <span class="ff-meta">{tags.join(' · ')}</span>}
     </nav>
   </article>

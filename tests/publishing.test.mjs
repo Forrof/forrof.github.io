@@ -142,7 +142,7 @@ PUBLIC_ADVISORY_FIXTURE_BODY
     }
   }
   function assertEntriesOnly() {
-    const document = parseHTML(readFileSync(join(output, 'index.html'), 'utf8')).document;
+    const document = parseHTML(readFileSync(join(output, 'entries/index.html'), 'utf8')).document;
     const links = [...document.querySelectorAll('main .ff-entry h2 a')];
     assert.deepEqual(links.map((link) => link.textContent), ['test-newer-entry', 'test-older-entry'], 'New entries appear by default, newest first');
     for (const link of links) assert.ok(link.getAttribute('href').startsWith('/entries/'));
