@@ -5,10 +5,37 @@ import { advisoryCounts } from '../lib/advisories';
 const iris = irisFrame();
 const knot = knotFrame();
 const counts = advisoryCounts((await publishedCves()).map(({ data }) => data));
+const phoneSun = [
+  String.raw`        /\
+   \\   ||   //
+    \\_.--._//`,
+  String.raw`    .' ^  ^ '.
+==>:   o  o   :<==
+    :    >   :
+     '. -- .'`,
+  String.raw`    //'----'\\
+   //   ||   \\
+        \/`
+];
+const phoneFire = [
+  String.raw`        (*)
+        [#]
+    \\===+===/
+         |/`,
+  String.raw`     (   |/   )
+      )  |/  (
+    (  ) |/ ) )
+     \\( VvV )/
+      \\WWW//`,
+  String.raw`   ==xxx===xxx==`
+];
 const number = (value: number) => String(value).padStart(2, '0');
 ---
 <div class="ff-masthead">
   <pre class="ff-ascii ff-emblem" data-iris aria-hidden="true">{iris.map((line, row) => <><span class={Math.abs(row - 12) < 5 ? 'ff-art-front' : 'ff-art-back'}>{line}</span>{row < iris.length - 1 ? '\n' : ''}</>)}</pre>
+  <!-- Compact drawings use fewer, larger characters instead of shrinking the desktop grids. -->
+  <pre class="ff-phone-symbol ff-phone-sun" aria-hidden="true"><span>{phoneSun[0] + '\n'}</span><b>{phoneSun[1] + '\n'}</b><span>{phoneSun[2]}</span></pre>
+  <pre class="ff-phone-symbol ff-phone-fire" aria-hidden="true"><span>{phoneFire[0] + '\n'}</span><b>{phoneFire[1] + '\n'}</b><i>{phoneFire[2]}</i></pre>
   <div class="ff-disclosure-counter" role="group" aria-label="Public disclosure counts">
     <p class="ff-counter-heading"><span aria-hidden="true">[ </span>disclosures<span aria-hidden="true"> ]</span></p>
     <dl class="ff-disclosure-counts">

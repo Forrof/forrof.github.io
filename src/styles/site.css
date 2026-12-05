@@ -311,6 +311,49 @@ a:focus-visible, button:focus-visible { outline: 2px solid #9eb9f2; outline-offs
   .site .ff-facts { grid-template-columns: 1fr; gap: .25rem; }
   .site .ff-facts dd { margin-bottom: .75rem; }
 }
+.site .ff-phone-symbol { display: none; }
+/* Phone layout only: keep the scene visible, but give reading surfaces and
+   controls enough contrast and width even on a 320px screen. */
+@media screen and (max-width: 600px) {
+  .site { padding: .75rem .75rem 1rem; --ff-muted: #b7bec7; }
+  .site .ff-header { display: grid; gap: .25rem; padding: 0 0 .4rem; }
+  .site .ff-wordmark { justify-self: start; font-size: 1.65rem; }
+  .site .ff-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .125rem; background: #111315dd; }
+  .site .ff-nav a { justify-content: center; padding-inline: .125rem; font-size: .8125rem; }
+  .site .ff-nav a[aria-current="page"] { box-shadow: inset 0 -2px var(--ff-accent); text-decoration: none; }
+  .site .ff-masthead { padding: .75rem 0; gap: .65rem; }
+  .site .ff-masthead :is([data-iris], [data-knot]) { display: none; }
+  .site .ff-phone-symbol {
+    display: block; grid-row: 1; justify-self: center; margin: 0; padding: 0;
+    font: 600 clamp(.56rem, 2.55vw, .75rem)/1.02 var(--ff-mono);
+    white-space: pre; font-variant-ligatures: none; user-select: none;
+    text-shadow: 0 1px 3px #111315, 0 0 5px #111315;
+  }
+  .site .ff-phone-sun { grid-column: 1; color: #ee8768; }
+  .site .ff-phone-sun b { color: #ffda84; }
+  .site .ff-phone-fire { grid-column: 2; color: #cdd8e1; }
+  .site .ff-phone-fire b { color: #ffaf62; }
+  .site .ff-phone-fire i { color: #bb8166; font-style: normal; }
+  .site .ff-masthead-foot { display: none; }
+  .site .ff-disclosure-counter { padding: .65rem .5rem; background: #111315dc; }
+  .site .ff-disclosure-counts { margin-top: .5rem; gap: .5rem; }
+  .site .ff-tally { gap: .125rem; }
+  .site .ff-tally dd { font-size: 1.625rem; }
+  .site .ff-tally dt { text-wrap: balance; }
+  .site .ff-tally dt br { display: none; }
+  .site .ff-counter-note::before { content: ' '; }
+  .site .ff-counter-total { margin-top: .5rem; }
+  .site[data-reading="false"] main { background: #111315ed; padding-inline: .875rem; }
+  .site .ff-section-head { padding: 1rem 0 .5rem; gap: .25rem .75rem; }
+  .site .ff-disclosure-heading { padding: .75rem 0 .5rem; }
+  .site .ff-entry { display: block; padding: 1.15rem 0; }
+  .site .ff-index { display: none; }
+  .site .ff-title-row { display: grid; gap: .25rem; }
+  .site .ff-leader { display: none; }
+  .site .ff-title-row :is(h2,h3) { font-size: 1.125rem; line-height: 1.45; }
+  .site .ff-summary { color: #c2c8ce; margin: .5rem 0 .75rem; font-size: 1rem; }
+  .site .ff-tags { gap: .35rem .75rem; overflow-wrap: anywhere; }
+}
 @media print {
   :root { color-scheme: light; background: white; }
   .site { --ff-bg: white; --ff-ink: #111; --ff-muted: #444; --ff-accent: #222; --ff-subheading: #333; padding: 0; }
