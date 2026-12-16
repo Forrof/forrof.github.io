@@ -13,7 +13,8 @@ export default defineConfig({
   cacheDir: './.astro/cache',
   trailingSlash: 'always',
   devToolbar: { enabled: false },
-  integrations: [sitemap({ filter: (page) => !page.endsWith('/404/') })],
+  // /cves/ is a compatibility alias for the homepage, not a second archive.
+  integrations: [sitemap({ filter: (page) => !['/404/', '/404.html', '/cves/'].includes(new URL(page).pathname) })],
   markdown: {
     shikiConfig: { theme: 'github-dark-dimmed', wrap: true },
     processor: unified({

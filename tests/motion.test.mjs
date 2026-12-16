@@ -4,6 +4,57 @@ import { readFileSync } from 'node:fs';
 import { parseHTML } from 'linkedom';
 import { initArt } from '../src/scripts/art.ts';
 
+test('navigation underlines on hover and cross-fades viewport snapshots between pages', () => {
+  const { document } = parseHTML(readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8'));
+  assert.ok(document.querySelector('meta[name="astro-view-transitions-enabled"][content="true"]'));
+  assert.equal(document.querySelector('main[data-astro-transition-scope]'), null, 'main stays in the viewport snapshot across scroll resets');
+  const css = readFileSync(new URL('../src/styles/site.css', import.meta.url), 'utf8');
+  assert.match(css, /::view-transition-group\(root\)\s*\{[^}]*animation-duration: 260ms/);
+  assert.match(css, /prefers-reduced-motion: reduce\)\s*\{\s*::view-transition-group[^}]*animation: none !important/);
+  assert.equal(document.querySelector('[data-astro-transition-persist="forrof-radio"]') !== null, true, 'radio persists across swaps');
+  const hover = css.match(/\.ff-nav a::after\s*\{[^}]*\}/)?.[0];
+  assert.ok(hover, 'nav links draw an ::after rule');
+  assert.match(hover, /transform: scaleX\(0\)/, 'rule is hidden at rest');
+  assert.match(css, /\.ff-nav a:hover::after[^\{]*\{\s*transform: scaleX\(1\)/, 'rule grows on hover');
+  assert.match(css, /\.ff-nav a\[aria-current="page"\]::after\s*\{[^}]*transform: scaleX\(1\)/, 'current page keeps the rule');
+  assert.doesNotMatch(css, /\.ff-nav a\[aria-current="page"\]\s*\{[^}]*text-decoration: underline/, 'no legacy text underline');
+});
+
+test('CVE identifier links show a centered new-window mark and open in a new tab', () => {
+  const { document } = parseHTML(readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8'));
+  const links = [...document.querySelectorAll('.ff-tags .ff-cve-id')];
+  assert.ok(links.length >= 7);
+  for (const link of links) {
+    assert.equal(link.getAttribute('target'), '_blank');
+    assert.match(link.getAttribute('rel'), /noopener/);
+    assert.match(link.getAttribute('rel'), /noreferrer/);
+    // The link is a flex row: the identifier text, then the new-window mark.
+    assert.equal(link.childNodes.length, 2, 'identifier text + mark span');
+    assert.equal(link.firstChild.nodeType, 3);
+    assert.match(link.firstChild.textContent, /^CVE-\d{4}-\d+$/, 'identifier is the first child');
+    const mark = link.querySelector('.ff-new-window');
+    assert.ok(mark, 'a new-window mark follows the identifier');
+    assert.equal(mark.getAttribute('aria-hidden'), 'true', 'the mark is decorative');
+    assert.match(link.textContent, /^CVE-\d{4}-\d+\S$/, 'mark is a single non-space glyph');
+  }
+  const css = readFileSync(new URL('../src/styles/site.css', import.meta.url), 'utf8');
+  const row = css.match(/\.ff-tags\s*\{[^}]*\}/)?.[0];
+  assert.match(row, /align-items: center/, 'tag items are centered on the row, not hung from the baseline');
+  assert.match(row, /font-size: 0\.875rem/, 'the row sets one primary size');
+  // A shared baseline only reads as aligned when the primary items are the same size.
+  const type = css.match(/\.ff-tags \.ff-type\s*\{[^}]*\}/)?.[0];
+  const status = css.match(/\.ff-tags \.ff-status\s*\{[^}]*\}/)?.[0];
+  assert.doesNotMatch(type, /font-size/, 'the [cve] label inherits the row size');
+  assert.doesNotMatch(status, /font-size/, 'the status inherits the row size');
+  const link = css.match(/\.ff-tags \.ff-cve-id\s*\{[^}]*\}/)?.[0];
+  assert.doesNotMatch(link, /font-size/, 'the identifier link inherits the row size');
+  assert.match(link, /white-space: nowrap/, 'identifier never wraps');
+  assert.match(link, /display: inline-flex[^}]*align-items: center/, 'the mark is centered on the identifier with flexbox');
+  assert.match(css, /\.ff-new-window\s*\{[^}]*line-height: 1/, 'the mark uses line-height 1 like the heading count');
+  assert.match(css, /\.ff-disclosure-heading h2\s*\{[^}]*display: flex[^}]*align-items: center/, 'the heading centers its title and count with flexbox');
+  assert.match(css, /\.ff-tags > span:not\(\.ff-type\):not\(\.ff-status\)\s*\{[^}]*font-size: 0\.75rem/, 'secondary tags stay smaller');
+});
+
 function harness({ reduced = false, stored = null, storageBlocked = false } = {}) {
   const { window, document } = parseHTML(readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8'));
   const jobs = new Map();

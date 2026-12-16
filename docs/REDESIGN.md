@@ -5,7 +5,7 @@ Status: approved design implemented on `codex/redesign`, 14 September 2026. Publ
 ## Confirmed direction
 
 - Site: https://forrof.github.io; source: https://github.com/Forrof/forrof.github.io.
-- Public identity: `forrof`, always lowercase. No full name, biography, About page, professional introduction, profile photograph, hobbies, garage, or personal positioning statement.
+- Public identity: `forrof`, always lowercase. No full name, profile photograph, hobbies, or garage. An `/about/` page gives a short introduction limited to facts already published on the site (role, disclosure record, selected projects); it is not a biography or positioning statement.
 - Purpose: publish technical entries, CTF writeups, credited CVEs, and selected GitHub projects.
 - Only forrof authors and publishes content. Readers browse public content; there are no reader accounts or public submission forms.
 - English is the working assumption, based on existing content and this conversation. Language was not explicitly confirmed; this does not require a translation system now.
@@ -79,7 +79,7 @@ GitHub Pages is the intended production host. Keep static output portable; choos
 
 ## Acceptance criteria
 
-- Only `forrof` appears as the site's identity; no About, introduction or hobbies remain.
+- Only `forrof` appears as the site's identity. The About page introduces the work, not the person: no biography, hobbies, or personal positioning.
 - The homepage displays entries without opening or expanding a category first.
 - Every full entry has a shareable address and remains readable with JavaScript disabled.
 - Adding an entry requires a content file and optional images, without modifying components.
