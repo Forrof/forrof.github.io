@@ -12,8 +12,8 @@ const { Content } = await render(entry);
 const data = entry.data;
 const cve = assignedCve(data);
 ---
-<SiteLayout title={data.title} description={data.summary} section="cves" reading>
-  <a class="ff-back" href="/cves/">← all disclosures</a>
+<SiteLayout title={data.title} description={data.summary} section="cves" article={data}>
+  <a class="ff-back" href="/">← all disclosures</a>
   <article class="ff-article ff-advisory">
     <h1>{data.title}</h1>
     <div class="ff-byline ff-meta"><span>forrof</span><time datetime={data.published}>{fullDate(data.published)}</time><span>{cve ? '[cve]' : '[advisory]'}</span>{data.updated && <span>updated <time datetime={data.updated}>{fullDate(data.updated)}</time></span>}</div>
@@ -34,6 +34,6 @@ const cve = assignedCve(data);
       <h2 id="references"><a class="heading-anchor" href="#references">References</a></h2>
       <ul class="ff-reference-list">{data.references.map((reference) => <li><a href={reference.url}>{reference.label} ↗</a></li>)}</ul>
     </div>
-    <div class="ff-article-tail"><a href="/cves/">← all disclosures</a><span class="ff-meta">{data.tags.join(' · ')}</span></div>
+    <div class="ff-article-tail"><a href="/">← all disclosures</a><span class="ff-meta">{data.tags.join(' · ')}</span></div>
   </article>
 </SiteLayout>

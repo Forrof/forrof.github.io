@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { relative } from 'node:path';
-import { parseHTML } from 'linkedom';
+import { DOMParser, parseHTML } from 'linkedom';
 import { createHash } from 'node:crypto';
 
 const dist = new URL('../dist/', import.meta.url);
@@ -19,7 +19,7 @@ test('homepage renders the disclosure archive and links to entries', () => {
 });
 
 test('all public routes render complete HTML without relying on JavaScript', () => {
-  for (const file of ['index.html', 'cves/index.html', 'projects/index.html', 'entries/free-boost/index.html', 'entries/geometrydash/index.html', '404.html']) assert.ok(documents.has(file), file);
+  for (const file of ['index.html', 'cves/index.html', 'about/index.html', 'entries/free-boost/index.html', 'entries/geometrydash/index.html', '404.html']) assert.ok(documents.has(file), file);
   for (const [file, doc] of documents) {
     assert.equal(doc.documentElement.lang, 'en', file);
     assert.equal(doc.querySelectorAll('main').length, 1, file);
@@ -35,45 +35,76 @@ test('all public routes render complete HTML without relying on JavaScript', () 
   }
   const cves = documents.get('cves/index.html');
   if (!cves.querySelector('.ff-entry')) assert.match(cves.querySelector('main').textContent, /No assigned CVEs yet/);
-  const projects = documents.get('projects/index.html');
-  for (const name of ['Órbita', 'FFind', 'DiffSearchVuln', 'Vol2Installer']) assert.ok(projects.querySelector('main').textContent.includes(name));
+  assert.ok(documents.has('about/index.html'), 'about page exists');
+  assert.equal(documents.has('projects/index.html'), false, 'no standalone projects page');
   assert.equal(documents.get('404.html').querySelector('meta[name="robots"]').content, 'noindex');
 });
 
-test('projects reflect the selected public originals and expose only verified live-site links', () => {
-  const document = documents.get('projects/index.html');
-  const rows = [...document.querySelectorAll('main .ff-entry')];
-  const expected = [
-    ['Órbita', 'orbita', 'JavaScript · Python'],
-    ['FFind', 'FFind', 'Python'],
-    ['DiffSearchVuln', 'DiffSearchVuln', 'Python · Swift'],
-    ['Vol2Installer', 'Vol2Installer', 'Python'],
-  ];
-  assert.equal(rows.length, expected.length);
-  assert.match(document.querySelector('.ff-section-head').textContent, /04 selected repositories/);
-  for (const [index, row] of rows.entries()) {
-    const [name, repository, language] = expected[index];
-    const title = row.querySelector('h2 a');
-    assert.equal(title.textContent, name);
-    assert.equal(title.getAttribute('href'), `https://github.com/Forrof/${repository}`);
-    assert.equal(row.querySelector('.ff-title-row .ff-meta').textContent, language);
-    assert.ok(row.querySelector('.ff-summary').textContent.length > 30);
-    const repositoryLink = row.querySelector('.ff-project-links a');
-    assert.equal(repositoryLink.getAttribute('href'), title.getAttribute('href'));
-    assert.ok(repositoryLink.getAttribute('aria-label').includes(name));
-    for (const link of row.querySelectorAll('a')) {
-      assert.equal(link.getAttribute('target'), '_blank');
-      assert.equal(link.getAttribute('rel'), 'noopener noreferrer');
-    }
-    assert.equal(row.querySelectorAll('.ff-project-links a').length, index === 0 ? 2 : 1);
+test('share cards use the page metadata and a local 1200×630 PNG', () => {
+  const image = readFileSync(new URL('images/forrof.png', dist));
+  assert.equal(image.toString('ascii', 1, 4), 'PNG');
+  assert.deepEqual([image.readUInt32BE(16), image.readUInt32BE(20)], [1200, 630]);
+  for (const [file, doc] of documents) {
+    const og = (property) => doc.querySelector(`meta[property="og:${property}"]`).content;
+    assert.equal(og('title'), doc.title, file);
+    assert.equal(og('description'), doc.querySelector('meta[name="description"]').content, file);
+    assert.equal(og('url'), doc.querySelector('link[rel="canonical"]').href, file);
+    assert.equal(og('type'), doc.querySelector('main article.ff-article') ? 'article' : 'website', file);
+    assert.equal(og('image'), 'https://forrof.github.io/images/forrof.png', file);
+    assert.deepEqual([og('image:width'), og('image:height')], ['1200', '630']);
+    assert.ok(og('image:alt'));
+    assert.equal(doc.querySelector('meta[name="twitter:card"]').content, 'summary_large_image');
   }
-  const live = rows[0].querySelector('a[href="https://forrof.github.io/orbita/"]');
-  assert.ok(live);
-  assert.match(live.getAttribute('aria-label'), /Órbita.*new tab/);
-  assert.match(rows[1].querySelector('.ff-summary').textContent, /Submitted binaries are not executed/);
-  assert.match(rows[2].querySelector('.ff-summary').textContent, /patch-diffing.*Mach-O/);
-  assert.match(rows[3].querySelector('.ff-summary').textContent, /Debian and Ubuntu/);
-  assert.equal(document.querySelector('main a[href="https://github.com/Forrof/MeshCentral"], main a[href="https://github.com/Forrof/forrof.github.io"]'), null);
+});
+
+const readXml = (name) => new DOMParser().parseFromString(readFileSync(new URL(name, dist), 'utf8'), 'application/xml');
+
+test('RSS lists exactly the visible entries and disclosures, newest first', () => {
+  const feed = readXml('rss.xml');
+  assert.equal(feed.documentElement.getAttribute('version'), '2.0');
+  const items = [...feed.querySelectorAll('channel > item')];
+  const expected = [homepage, entriesPage].flatMap(doc => [...doc.querySelectorAll('.ff-entry :is(h2,h3) a')]
+    .map(a => new URL(a.getAttribute('href'), 'https://forrof.github.io').href));
+  assert.deepEqual(items.map(item => item.querySelector('link').textContent).sort(), expected.sort());
+  let previous = Infinity;
+  for (const item of items) {
+    const link = item.querySelector('link').textContent;
+    const doc = documents.get(new URL(link).pathname.slice(1) + 'index.html');
+    assert.equal(item.querySelector('guid').textContent, link);
+    assert.equal(item.querySelector('description').textContent, doc.querySelector('meta[name="description"]').content);
+    const date = Date.parse(item.querySelector('pubDate').textContent);
+    assert.ok(date <= previous, link);
+    previous = date;
+  }
+  for (const doc of documents.values()) {
+    assert.equal(doc.querySelector('link[rel="alternate"][type="application/rss+xml"]').href, 'https://forrof.github.io/rss.xml');
+    assert.ok(doc.querySelector('footer a[href="/rss.xml"]'));
+  }
+});
+
+test('sitemap lists each indexable canonical URL exactly once', () => {
+  const index = readXml('sitemap-index.xml');
+  assert.equal(index.querySelector('sitemap loc').textContent, 'https://forrof.github.io/sitemap-0.xml');
+  assert.ok(readFileSync(new URL('robots.txt', dist), 'utf8').includes('Sitemap: https://forrof.github.io/sitemap-index.xml'));
+  const canonical = new Set();
+  for (const doc of documents.values()) {
+    assert.equal(doc.querySelector('link[rel="sitemap"]').getAttribute('href'), '/sitemap-index.xml');
+    if (!doc.querySelector('meta[name="robots"][content="noindex"]')) canonical.add(doc.querySelector('link[rel="canonical"]').href);
+  }
+  const locations = [...readXml('sitemap-0.xml').querySelectorAll('url loc')].map(loc => loc.textContent);
+  assert.deepEqual(locations.sort(), [...canonical].sort());
+});
+
+test('about is an empty shell with no introduction or project list', () => {
+  const document = documents.get('about/index.html');
+  assert.match(document.querySelector('.ff-section-head h1').textContent, /about/);
+  const body = document.querySelector('main .ff-about');
+  assert.ok(body, 'the prose container exists for writing');
+  assert.equal(body.getAttribute('aria-empty'), 'true', 'marked empty until written');
+  assert.equal(body.textContent.trim(), '', 'no introduction text');
+  assert.equal(document.querySelectorAll('main .ff-entry, main .ff-about-projects').length, 0, 'no project rows');
+  assert.equal(document.querySelector('nav a[href="/about/"][aria-current="page"]') !== null, true, 'nav marks About as current');
+  assert.equal(document.querySelector('nav a[href="/projects/"]'), null, 'no projects nav link');
 });
 
 test('the entries page lists the new article while keeping removed posts and CVEs out', () => {
@@ -245,9 +276,6 @@ test('artwork counters are accessible, server-rendered, and match the public arc
 
 test('published output contains no source templates or private configuration', () => {
   for (const path of ['src', 'docs', 'tests', '.git', '.env', 'package.json', 'node_modules']) assert.equal(existsSync(new URL(path, dist)), false, path);
-  const sitemap = readFileSync(new URL('sitemap-0.xml', dist), 'utf8');
-  for (const route of ['https://forrof.github.io/', 'https://forrof.github.io/entries/free-boost/', 'https://forrof.github.io/entries/geometrydash/', 'https://forrof.github.io/cves/', 'https://forrof.github.io/projects/']) assert.ok(sitemap.includes(route), route);
-  assert.doesNotMatch(sitemap, /404/);
   const styles = readdirSync(new URL('_astro/', dist)).filter((file) => file.endsWith('.css')).map((file) => readFileSync(new URL(`_astro/${file}`, dist), 'utf8')).join('');
   assert.ok(styles.includes('.woff2'));
   assert.doesNotMatch(styles, /fonts\.googleapis|fonts\.gstatic/);
@@ -328,7 +356,9 @@ test('NIST assignments map to the existing vm2 URLs and update all disclosure co
     assert.match(detail.querySelector('.ff-facts').textContent, /Confirmed, published, CVE assigned/);
     const row = archive.querySelector(`a[href="/cves/${id}/"]`).closest('.ff-entry');
     assert.equal(row.querySelector('.ff-cve-id').getAttribute('href'), source);
-    assert.equal(row.querySelector('.ff-cve-id').textContent, `${cve} ↗`);
+    const link = row.querySelector('.ff-cve-id');
+    assert.equal(link.firstChild.textContent, cve, 'the identifier text is exact');
+    assert.match(link.textContent, /^CVE-\d{4}-\d+\S$/, 'a single new-window glyph follows it');
     assert.equal(row.querySelector('.ff-status').textContent, 'Status: Confirmed, published, CVE assigned');
     assert.doesNotMatch(row.querySelector('h3').textContent, /CVE-|GHSA-/);
   }
@@ -338,7 +368,7 @@ test('NIST assignments map to the existing vm2 URLs and update all disclosure co
   assert.match(seaweed.querySelector('.ff-facts').textContent, /Not specified in the published advisory/);
   assert.match(seaweed.querySelector('.ff-facts').textContent, /Critical · 9\.3/);
   assert.equal(seaweed.querySelector('.ff-byline time').getAttribute('datetime'), '2026-09-18');
-  for (const route of ['index.html', 'cves/index.html', 'projects/index.html']) {
+  for (const route of ['index.html', 'cves/index.html', 'about/index.html']) {
     const counter = documents.get(route).querySelector('.ff-disclosure-counter');
     for (const [key, expected] of Object.entries({ assigned: '07', pending: '06', published: '13' })) {
       assert.equal(counter.querySelector(`[data-count="${key}"]`).textContent, expected, `${route}: ${key}`);

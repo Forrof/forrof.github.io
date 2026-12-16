@@ -100,7 +100,7 @@ PUBLIC_ADVISORY_FIXTURE_BODY
   });
   assert.equal(build.status, 0, build.stdout + build.stderr);
   const output = join(scratch, 'dist');
-  for (const page of ['index.html', 'cves/index.html', 'projects/index.html', 'entries/test-newer-entry/index.html']) {
+  for (const page of ['index.html', 'cves/index.html', 'about/index.html', 'entries/test-newer-entry/index.html']) {
     const document = parseHTML(readFileSync(join(output, page), 'utf8')).document;
     const radio = document.querySelector('[data-radio]');
     assert.ok(radio, `${page}: configured radio renders`);
@@ -122,7 +122,7 @@ PUBLIC_ADVISORY_FIXTURE_BODY
   assert.equal(parseHTML(readFileSync(join(output, '404.html'), 'utf8')).document.querySelector('[data-radio]'), null);
   for (const track of radioTracks) assert.deepEqual(readFileSync(join(output, track.src.slice(1))), silence);
   function assertCounters(expected) {
-    for (const page of ['index.html', 'cves/index.html', 'projects/index.html']) {
+    for (const page of ['index.html', 'cves/index.html', 'about/index.html']) {
       const document = parseHTML(readFileSync(join(output, page), 'utf8')).document;
       for (const [key, value] of Object.entries(expected)) {
         assert.equal(Number(document.querySelector(`.ff-disclosure-counter [data-count="${key}"]`).textContent), value, `${page}: ${key}`);
@@ -170,7 +170,7 @@ PUBLIC_ADVISORY_FIXTURE_BODY
   assert.ok(pendingDetail.querySelector('.ff-facts').textContent.includes('GHSA-2345-6789-cfgh'));
   assert.ok(pendingDetail.querySelector('.ff-facts').textContent.includes('Confirmed, published, waiting for CVE'));
   assert.ok(pendingDetail.querySelector('.ff-facts time[datetime="2026-09-15"]'));
-  for (const page of ['cves/index.html', 'sitemap-0.xml']) {
+  for (const page of ['cves/index.html', 'sitemap-0.xml', 'rss.xml']) {
     const text = readFileSync(join(output, page), 'utf8');
     assert.ok(text.includes('/cves/cve-2099-99999/'), page);
     assert.ok(text.includes('/cves/ghsa-2345-6789-cfgh/'), page);
@@ -197,6 +197,10 @@ PUBLIC_ADVISORY_FIXTURE_BODY
   assert.ok(assignedDetail.querySelector('.ff-facts').textContent.includes('GHSA-2345-6789-cfgh'));
   assert.ok(assignedDetail.querySelector('.ff-facts').textContent.includes('Confirmed, published, CVE assigned'));
   assert.doesNotMatch(assignedDetail.querySelector('main').textContent, /waiting for CVE/);
+  const assignedFeed = readFileSync(join(output, 'rss.xml'), 'utf8');
+  assert.ok(assignedFeed.includes('CVE-2099-99997: Synthetic advisory fixture'));
+  assert.ok(assignedFeed.includes('https://forrof.github.io/cves/ghsa-2345-6789-cfgh/'));
+  assert.doesNotMatch(assignedFeed, /\/cves\/cve-2099-99997\//);
   const archive = parseHTML(readFileSync(join(output, 'cves/index.html'), 'utf8')).document;
   const assignedRow = archive.querySelector('a[href="/cves/ghsa-2345-6789-cfgh/"]').closest('.ff-entry');
   assert.equal(assignedRow.querySelector('h3').textContent, 'Synthetic advisory fixture');
@@ -214,6 +218,8 @@ PUBLIC_ADVISORY_FIXTURE_BODY
   assertEntriesOnly();
   assert.equal(existsSync(join(output, 'cves/cve-2099-99999')), false);
   assert.equal(existsSync(join(output, 'cves/ghsa-2345-6789-cfgh')), false);
-  assert.doesNotMatch(readFileSync(join(output, 'sitemap-0.xml'), 'utf8'), /cve-2099-99999|ghsa-2345-6789-cfgh/);
+  for (const path of ['sitemap-0.xml', 'rss.xml']) {
+    assert.doesNotMatch(readFileSync(join(output, path), 'utf8'), /cve-2099-99999|ghsa-2345-6789-cfgh/);
+  }
   assert.deepEqual(cacheSnapshot(), originalCache, 'Rebuild must not modify the parent content cache');
 });

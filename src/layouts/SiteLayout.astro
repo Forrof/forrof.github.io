@@ -6,17 +6,21 @@ import RadioStrip from '../components/RadioStrip.astro';
 interface Props {
   title?: string;
   description?: string;
-  section?: 'entries' | 'cves' | 'projects';
-  reading?: boolean;
+  section?: 'entries' | 'cves' | 'about';
+  article?: { published: string; updated?: string };
   noindex?: boolean;
 }
-const { title, description = 'Technical entries, writeups, public disclosures, and projects by forrof.', section = 'entries', reading = false, noindex = false } = Astro.props;
+const { title, description = 'Technical entries, writeups, and public security advisories by forrof.', section = 'entries', article, noindex = false } = Astro.props;
+const reading = Boolean(article);
+const image = new URL('/images/forrof.png', Astro.site);
+const imageAlt = 'forrof — security advisories / entries, over an ASCII forest at night';
+const feed = new URL('/rss.xml', Astro.site);
 const pageTitle = title ? `${title} — forrof` : 'forrof';
 const canonical = new URL(Astro.url.pathname === '/404/' ? '/404.html' : Astro.url.pathname === '/cves/' ? '/' : Astro.url.pathname, Astro.site);
-const navigation = [{ label: 'cves', href: '/' }, { label: 'entries', href: '/entries/' }, { label: 'projects', href: '/projects/' }];
+const navigation = [{ label: 'cves', href: '/' }, { label: 'entries', href: '/entries/' }, { label: 'about', href: '/about/' }];
 ---
 <!doctype html>
-<html lang="en" transition:animate="none">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     {import.meta.env.PROD && <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'" />}
@@ -26,11 +30,23 @@ const navigation = [{ label: 'cves', href: '/' }, { label: 'entries', href: '/en
     {noindex && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="sitemap" href="/sitemap-index.xml" />
+    <link rel="sitemap" type="application/xml" href="/sitemap-index.xml" />
+    <link rel="alternate" type="application/rss+xml" title="forrof" href={feed} />
+    <meta property="og:site_name" content="forrof" />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content={reading ? 'article' : 'website'} />
     <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={imageAlt} />
+    {article?.published.length === 10 && <meta property="article:published_time" content={article.published} />}
+    {article?.updated?.length === 10 && <meta property="article:modified_time" content={article.updated} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={image} />
+    <meta name="twitter:image:alt" content={imageAlt} />
     <title>{pageTitle}</title>
     <ClientRouter fallback="swap" />
   </head>
@@ -49,7 +65,7 @@ const navigation = [{ label: 'cves', href: '/' }, { label: 'entries', href: '/en
           <main id="main"><slot /></main>
           {!noindex && <RadioStrip />}
           <footer class="ff-footer">
-            <span><span class="ff-corner" aria-hidden="true">└─ </span>forrof</span>
+            <span><span class="ff-corner" aria-hidden="true">└─ </span>forrof · <a href="/rss.xml" data-astro-reload>rss</a></span>
             <button class="ff-motion-toggle" data-motion-toggle type="button" aria-pressed="false" hidden>motion: off</button>
           </footer>
         </div>

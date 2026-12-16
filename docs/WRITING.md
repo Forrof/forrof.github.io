@@ -16,7 +16,7 @@ Images live under `public/` but URLs omit that directory:
 
 Keep sensitive material out of screenshots. Existing writeup images and raw Markdown keep their original `/writeups/…` addresses.
 
-The homepage lists CVEs and advisories. Entries appear at `/entries/` by default. Set `showInIndex: false` to remove an entry from that list without deleting its article, images, or stable URL. Restore it by setting the flag to `true` or removing the field. This is only a listing preference: the article remains public and stays in the sitemap. Free Boost and geometryDash remain excluded; new posts are listed normally.
+The homepage lists CVEs and advisories. Entries appear at `/entries/` by default. The RSS feed at `/rss.xml` combines listed entries and published disclosures, newest first. Set `showInIndex: false` to remove an entry from both the list and the feed without deleting its article, images, or stable URL. Restore it by setting the flag to `true` or removing the field. This is only a listing preference: the article remains public and stays in the sitemap. Free Boost and geometryDash remain excluded; new posts are listed normally.
 
 Math uses `$...$` inline or `$$` on separate lines for display equations. Equations are rendered at build time with locally bundled KaTeX styles and accessible MathML. Markdown tables and footnotes are supported. Use ordinary bold labels inside blockquotes for custom callouts such as disclaimers.
 
@@ -54,6 +54,7 @@ The advisory automatically appears in the CVE archive only. The main entry index
 
 ## GitHub projects
 
+These render in the **Selected projects** section of `/about/`; there is no standalone projects page.
 Add one JSON file to `src/content/projects/`, following an existing file. Set `kind` to `original`, `fork`, or `contribution` accurately. `order` controls placement. Descriptions are optional: leave them out when none is verified. An optional HTTPS `website` adds a separate live-site link; verify it belongs to the project instead of treating a fork's upstream homepage as your deployment. Repository and live-site links open in a new tab, keeping the archive and its music open. Project information is intentionally committed, so the site does not depend on the GitHub API being available when a visitor arrives.
 
 On 26 October 2026 the selection was refreshed from public repository metadata, language statistics, and READMEs: Órbita, FFind, DiffSearchVuln, and Vol2Installer. Órbita links to its published game; FFind and DiffSearchVuln descriptions reflect their current static-analysis and native patch-diffing features. MeshCentral is an upstream fork and this archive's own repository is not included in the selected original projects.

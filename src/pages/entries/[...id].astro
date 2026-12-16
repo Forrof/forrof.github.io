@@ -11,7 +11,7 @@ const { entry, newer, older } = Astro.props;
 const { Content } = await render(entry);
 const { title, summary, published, updated, type, tags, platform, difficulty, category } = entry.data;
 ---
-<SiteLayout title={title} description={summary} reading>
+<SiteLayout title={title} description={summary} article={entry.data}>
   <a class="ff-back" href="/entries/">← all entries</a>
   <article class="ff-article">
     <h1>{title}</h1>

@@ -8,14 +8,14 @@ export function initSite() {
   let radio: HTMLElement | null = null;
   let stopRadio = () => {};
 
-  function beforeSwap() {
+  function releaseArt() {
     // Artwork belongs to each page; release its observers and animation loop.
     stopArt();
     stopArt = () => {};
   }
 
   function pageLoad() {
-    beforeSwap();
+    releaseArt();
     const root = document.getElementById('forrof-site');
     if (root) stopArt = initArt(root);
     const nextRadio = root?.querySelector<HTMLElement>('[data-radio]') ?? null;
@@ -28,7 +28,7 @@ export function initSite() {
     }
   }
 
-  document.addEventListener('astro:before-swap', beforeSwap, options);
+  document.addEventListener('astro:before-swap', releaseArt, options);
   document.addEventListener('astro:page-load', pageLoad, options);
-  return () => { beforeSwap(); stopRadio(); events.abort(); };
+  return () => { releaseArt(); stopRadio(); events.abort(); };
 }

@@ -250,7 +250,7 @@ test('playlist validation requires unique local audio files and complete metadat
 
 test('configured radio renders credited tracks without autoplay and respects motion preferences', () => {
   const tracks = JSON.parse(readFileSync(new URL('../src/data/radio.json', import.meta.url), 'utf8'));
-  for (const route of ['index.html', 'cves/index.html', 'projects/index.html', 'entries/is-freezing-ram-a-thing/index.html']) {
+  for (const route of ['index.html', 'cves/index.html', 'about/index.html', 'entries/is-freezing-ram-a-thing/index.html']) {
     const document = parseHTML(readFileSync(new URL(`../dist/${route}`, import.meta.url), 'utf8')).document;
     if (!tracks.length) assert.equal(document.querySelector('[data-radio]'), null);
     else {
